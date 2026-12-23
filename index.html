@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020205">
+<title>Natal Mágico 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root { --gold: #ffd700; color-scheme: dark; }
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #020205;
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Fundo aurora (animado só com transform → roda na GPU) ---------- */
+  .aurora {
+    position: fixed; inset: -35%;
+    background:
+      radial-gradient(38% 38% at 30% 32%, rgba(58, 70, 170, .50), transparent 70%),
+      radial-gradient(34% 34% at 72% 58%, rgba(20, 60, 120, .55), transparent 70%),
+      radial-gradient(30% 30% at 48% 82%, rgba(95, 55, 160, .30), transparent 70%),
+      radial-gradient(60% 60% at 50% 50%, rgba(10, 25, 47, .9), transparent 80%);
+    animation: aurora 80s linear infinite;
+    will-change: transform;
+    pointer-events: none;
+  }
+  @keyframes aurora {
+    0%   { transform: rotate(0deg)   scale(1); }
+    50%  { transform: rotate(180deg) scale(1.12); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  /* ---------- Canvas único (neve + fogos + árvore + estrela) ---------- */
+  #scene {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 1; touch-action: none; cursor: grab;
+  }
+  #scene:active { cursor: grabbing; }
+
+  /* ---------- Interface natalina ---------- */
+  .stage {
+    position: fixed; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: max(4.5vh, env(safe-area-inset-top)) 16px max(4vh, env(safe-area-inset-bottom));
+    pointer-events: none;
+    opacity: 0; transition: opacity 1.4s ease;
+  }
+  .stage.show { opacity: 1; }
+
+  .hero-copy {
+    width: min(100%, 760px);
+    display: flex; flex-direction: column; align-items: center;
+    gap: 5px; text-align: center;
+  }
+  .eyebrow {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    color: #e6cf9b; font: 500 11px/1.4 'Cinzel', Georgia, serif;
+    letter-spacing: .19em; white-space: nowrap;
+    text-shadow: 0 0 14px rgba(235, 202, 137, .25);
+  }
+  .eyebrow-mark { color: #f5d58b; font-size: 14px; }
+
+  h1 {
+    margin: 0; color: #fff8e9; text-align: center; text-transform: uppercase;
+    font: 500 clamp(2rem, 7.5vw, 4.3rem)/1.15 'Cinzel', Georgia, serif;
+    letter-spacing: .13em; margin-right: -.13em;
+    text-shadow: 0 0 12px rgba(255,239,195,.45), 0 0 35px rgba(255,195,85,.22);
+    opacity: 0; filter: blur(10px); transform: scale(.85);
+  }
+  .subtitle-row {
+    width: min(620px, 96%);
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+  }
+  .subtitle {
+    margin: 0; color: #f1dfb7;
+    font: italic 500 clamp(13px, 2.2vw, 18px)/1.35 'Cormorant Garamond', Georgia, serif;
+    white-space: nowrap; text-shadow: 0 1px 12px rgba(0,0,0,.55);
+  }
+  .decor-line {
+    flex: 1; max-width: 110px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(219,182,110,.85));
+  }
+  .decor-line:last-child { transform: rotate(180deg); }
+
+  .stage.show .eyebrow { animation: fadeUp .9s ease .15s both; }
+  .stage.show h1 { animation: reveal 2s cubic-bezier(.22,.8,.2,1) .35s forwards; }
+  .stage.show .subtitle-row { animation: fadeUp 1s ease .9s both; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes reveal { to { opacity: 1; filter: blur(0); transform: scale(1); } }
+
+  .cta {
+    pointer-events: auto; cursor: pointer; color: #fff4dc;
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 16px 30px;
+    font: 500 12px/1.2 'Cinzel', Georgia, serif;
+    letter-spacing: .12em; text-transform: uppercase;
+    background: rgba(12,13,18,.72);
+    border: 1px solid #c7a45e; border-radius: 999px;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    box-shadow: 0 0 15px rgba(218,177,94,.12), inset 0 0 12px rgba(218,177,94,.06);
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), background .35s, border-color .35s, box-shadow .35s;
+  }
+  .cta-star { color: #f5d58b; font-size: 19px; text-shadow: 0 0 12px #e9bd65; }
+  .cta:hover { background: rgba(193,148,66,.15); border-color: #f1d18a; box-shadow: 0 0 28px rgba(218,177,94,.3); transform: translateY(-2px); }
+  .cta:active { transform: translateY(0) scale(.96); }
+  .cta:focus-visible, .gift:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
+
+  @media (max-width: 600px) {
+    .stage { padding-left: 10px; padding-right: 10px; }
+    .hero-copy { gap: 6px; }
+    .eyebrow { gap: 7px; font-size: 8px; letter-spacing: .12em; }
+    .eyebrow-mark { font-size: 11px; }
+    h1 { font-size: clamp(1.65rem, 8vw, 2.7rem); letter-spacing: .09em; margin-right: -.09em; }
+    .subtitle-row { gap: 7px; }
+    .subtitle { font-size: clamp(10px, 3vw, 14px); }
+    .decor-line { max-width: 35px; }
+    .cta { padding: 15px 25px; font-size: 10px; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    .stage { padding-top: 12px; padding-bottom: 12px; }
+    .hero-copy { gap: 1px; }
+    h1 { font-size: clamp(1.5rem, 6vh, 2.6rem); }
+    .cta { padding-top: 11px; padding-bottom: 11px; }
+  }
+
+  /* ---------- Tela do presente ---------- */
+  #welcome {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #0a192f, #000 75%);
+    transition: opacity .9s ease, visibility 0s linear 0s;
+  }
+  #welcome.hide { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .9s ease, visibility 0s linear .9s; }
+
+  .gift-float { animation: float 3s ease-in-out infinite; }
+  .gift {
+    font-size: 100px; line-height: 1; padding: 0; background: none; border: 0; cursor: pointer;
+    filter: drop-shadow(0 0 22px rgba(255,215,0,.5));
+    transition: transform .35s cubic-bezier(.175,.885,.32,1.275);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gift:hover  { transform: scale(1.1); }
+  .gift:active { transform: scale(.94); }
+  .tap-text { margin: 22px 0 0; color: #fff; font-size: 18px; letter-spacing: .18em; opacity: .8; animation: pulse 2s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+  @keyframes pulse { 0%,100% { opacity: .8; } 50% { opacity: .25; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora, .gift-float, .tap-text { animation: none; }
+    .stage { transition-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main class="stage" id="stage">
+  <header class="hero-copy" id="hero-copy">
+   
+
+    <h1 id="title">Feliz Natal</h1>
+
+    <div class="subtitle-row">
+      <span class="decor-line" aria-hidden="true"></span>
+      <p class="subtitle">Que a magia desta noite ilumine novos começos.</p>
+      <span class="decor-line" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <button class="cta" id="fx-btn" type="button">
+    <span class="cta-star" aria-hidden="true">✦</span>
+    <span>Acender a magia</span>
+  </button>
+</main>
+
+<div id="welcome">
+  <div class="gift-float"><button class="gift" id="gift" type="button" aria-label="Abrir o presente">🎁</button></div>
+  <p class="tap-text">Toque para descobrir ✨</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Utilidades
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const canvas = $('scene'), ctx = canvas.getContext('2d');
+const welcome = $('welcome'), stage = $('stage'), title = $('title'), heroCopy = $('hero-copy'), cta = $('fx-btn');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const TAU = Math.PI * 2;
+const clamp  = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp   = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeOutBack  = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const palettes = [
+  ['#ff0055', '#00ffaa', '#00ccff', '#ffee00', '#ff00ff'],
+  ['#ffffff', '#00d2ff', '#3a86ff', '#833ab4', '#ffffff'],
+  ['#e1b12c', '#fbc531', '#f5f6fa', '#e1b12c', '#ffffff'],
+  ['#ff4757', '#2ed573', '#ff4757', '#2ed573', '#eccc68']
+].map(p => p.map(hex));
+let paletteIdx = 0;
+
+/* Sprites de brilho em cache (substitui box-shadow: 1 drawImage é bem mais barato que 1 blur) */
+const spriteCache = new Map();
+function glow(r, g, b) {
+  const q = 16;
+  r = Math.min(255, Math.round(r / q) * q); g = Math.min(255, Math.round(g / q) * q); b = Math.min(255, Math.round(b / q) * q);
+  const key = (r << 16) | (g << 8) | b;
+  let c = spriteCache.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const lr = r + (255 - r) * .55, lg = g + (255 - g) * .55, lb = b + (255 - b) * .55;
+  gr.addColorStop(0,   `rgba(${lr|0},${lg|0},${lb|0},1)`);
+  gr.addColorStop(.18, `rgba(${r},${g},${b},1)`);
+  gr.addColorStop(.38, `rgba(${r},${g},${b},.32)`);
+  gr.addColorStop(.70, `rgba(${r},${g},${b},.07)`);
+  gr.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  spriteCache.set(key, c);
+  return c;
+}
+
+/* =====================================================================
+   Estado global / layout
+   ===================================================================== */
+let W = 0, H = 0, dpr = 1, S = 1, cx = 0, baseY = 0, needLayout = true;
+let T = 0;                 // relógio da cena (s)
+let opened = false, bloomT0 = Infinity;
+
+const TREE_H = 400, TREE_R = 170;
+const STAR_R = 30, STAR_r = 13.5, STAR_T = 15, STAR_Y = TREE_H + 13;
+const FOCAL = 1100;        // perspectiva
+const PITCH = 0.2;         // inclinação da câmera: deixa a espiral legível em 3D
+const BELOW = 40;          // folga abaixo da base (elipse da base inclinada)
+const TOTAL_H = STAR_Y + STAR_R + BELOW;
+const BLOOM_TIME = 3.2;
+
+function layout() {
+  needLayout = false;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const oldW = W, oldH = H;
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // A árvore ocupa o espaço entre o título e o botão (medido de verdade, sem números mágicos)
+  const top = heroCopy.offsetTop + heroCopy.offsetHeight + 18;
+  const bottom = cta.offsetTop - 14;
+  const avail = Math.max(220, bottom - top);
+  S = clamp(Math.min(avail / TOTAL_H, (W * .94) / (TREE_R * 2 * 1.12)), .35, 1.6);
+  baseY = bottom - BELOW * S;
+  cx = W / 2;
+
+  if (oldW && snow.length) snow.forEach(f => { f.x *= W / oldW; f.y *= H / oldH; });
+}
+addEventListener('resize', () => { needLayout = true; });
+
+/* =====================================================================
+   Câmera: espaço da árvore (y para cima, base em 0) → espaço de vista
+   ===================================================================== */
+let rot = 0, rotVel = 0, swing = 0;
+let cR, sR, cS, sS, cP, sP;
+const out = { x: 0, y: 0, z: 0 };
+
+function setupCamera() {
+  swing = reduceMotion ? 0 : Math.sin(T * TAU / 12) * 0.11;   // balanço suave, pivô na BASE
+  cR = Math.cos(rot);   sR = Math.sin(rot);
+  cS = Math.cos(swing); sS = Math.sin(swing);
+  cP = Math.cos(PITCH); sP = Math.sin(PITCH);
+}
+function xf(x, y, z) {
+  const x1 = x * cR + z * sR, z1 = -x * sR + z * cR;      // giro em Y
+  const x2 = x1 * cS - y * sS, y2 = x1 * sS + y * cS;     // balanço em Z (pivô na base)
+  out.x = x2;
+  out.y = y2 * cP - z1 * sP;                              // inclinação de câmera em X
+  out.z = y2 * sP + z1 * cP;
+}
+const persp = z => FOCAL / (FOCAL - z);
+
+/* =====================================================================
+   Árvore (espiral de luzes)
+   ===================================================================== */
+let dots = [];
+function buildTree() {
+  const n = innerWidth < 768 ? 300 : 450;
+  const colors = palettes[paletteIdx];
+  dots = Array.from({ length: n }, (_, i) => {
+    const p = i / n, a = i * 0.22, r = (1 - p) * TREE_R, c = colors[i % 5];
+    return {
+      i, x: Math.cos(a) * r, y: p * TREE_H, z: Math.sin(a) * r,
+      birth: i * (BLOOM_TIME / n), phase: Math.random(),
+      cur: c.slice(), from: c.slice(), to: c.slice(), ct0: -1,
+      sx: 0, sy: 0, sz: 0, al: 0, vz: 0, vis: false
+    };
+  });
+}
+
+/* Transição de cor suave por interpolação (sem 450 setTimeouts), com ondulação base → topo */
+function recolor() {
+  paletteIdx = (paletteIdx + 1) % palettes.length;
+  const colors = palettes[paletteIdx], n = dots.length;
+  dots.forEach(d => {
+    d.from = d.cur.slice();
+    d.to = colors[d.i % 5];
+    d.ct0 = T + (d.i / n) * 0.9;
+  });
+}
+
+const CT_DUR = 1.0;
+function updateDotColor(d) {
+  if (d.ct0 < 0 || T < d.ct0) return;
+  const k = smooth(clamp((T - d.ct0) / CT_DUR));
+  d.cur[0] = lerp(d.from[0], d.to[0], k);
+  d.cur[1] = lerp(d.from[1], d.to[1], k);
+  d.cur[2] = lerp(d.from[2], d.to[2], k);
+  if (k >= 1) d.ct0 = -1;
+}
+
+/* =====================================================================
+   Estrela 3D — pertence à árvore: mesma rotação, mesmo balanço, mesma projeção
+   Dois sólidos cruzados a 90° → lê-se como estrela de qualquer ângulo
+   ===================================================================== */
+const starV = [];
+for (let i = 0; i < 10; i++) {
+  const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? STAR_r : STAR_R;
+  starV.push([Math.cos(a) * r, Math.sin(a) * r, 0]);
+}
+starV.push([0, 0, STAR_T], [0, 0, -STAR_T]);
+const starF = [];
+for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; starF.push([i, j, 10], [j, i, 11]); }
+
+const LIGHT = (() => { const l = [-.4, .6, .7], m = Math.hypot(...l); return l.map(v => v / m); })();
+const STAR_T0 = BLOOM_TIME + 0.05;      // a estrela "coroa" a árvore quando a espiral termina
+let starFlash = false, boost = 0;
+const sv = [new Array(12), new Array(12)];   // vértices projetados por plano
+
+function drawStar(tb) {
+  const k = clamp((tb - STAR_T0) / 1.5);
+  if (k <= 0) return;
+
+  const sc = easeOutBack(k) * (1 + .1 * boost + (reduceMotion ? 0 : .025 * Math.sin(T * 2.4)));
+  const spin = (1 - easeOutCubic(k)) * Math.PI * 3;
+  const faces = [];
+
+  for (let pl = 0; pl < 2; pl++) {
+    const a = pl * Math.PI / 2 + spin, ca = Math.cos(a), sa = Math.sin(a);
+    for (let i = 0; i < 12; i++) {
+      const v = starV[i];
+      const lx = (v[0] * ca + v[2] * sa) * sc, lz = (-v[0] * sa + v[2] * ca) * sc, ly = v[1] * sc;
+      xf(lx, STAR_Y + ly, lz);
+      const p = persp(out.z);
+      sv[pl][i] = { x: out.x, y: out.y, z: out.z, sx: cx + out.x * S * p, sy: baseY - out.y * S * p };
+    }
+    for (const f of starF) {
+      const A = sv[pl][f[0]], B = sv[pl][f[1]], C = sv[pl][f[2]];
+      const ux = B.x - A.x, uy = B.y - A.y, uz = B.z - A.z, vx = C.x - A.x, vy = C.y - A.y, vz = C.z - A.z;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nz <= 0) continue;                                  // face de trás
+      const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
+      const ndl = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+      const b = .38 + .72 * ndl, sp = Math.pow(ndl, 10) * 140 + boost * 60;
+      faces.push({
+        d: (A.z + B.z + C.z) / 3, A, B, C,
+        col: `rgb(${Math.min(255, 255 * b + sp) | 0},${Math.min(255, 205 * b + sp) | 0},${Math.min(255, 60 * b + sp * .9) | 0})`
+      });
+    }
+  }
+
+  faces.sort((a, b) => a.d - b.d);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1; ctx.lineJoin = 'round'; ctx.lineWidth = .7;
+  for (const f of faces) {
+    ctx.fillStyle = f.col; ctx.strokeStyle = f.col;
+    ctx.beginPath(); ctx.moveTo(f.A.sx, f.A.sy); ctx.lineTo(f.B.sx, f.B.sy); ctx.lineTo(f.C.sx, f.C.sy); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+
+  // halo + raios de brilho presos ao centro projetado da estrela
+  xf(0, STAR_Y, 0);
+  const p = persp(out.z), scx = cx + out.x * S * p, scy = baseY - out.y * S * p;
+  const pulse = .5 + .15 * Math.sin(T * 2.2) + boost * .45;
+  const halo = glow(255, 215, 90);
+  ctx.globalCompositeOperation = 'lighter';
+  const hw = 230 * S * p * k;
+  ctx.globalAlpha = clamp(pulse); ctx.drawImage(halo, scx - hw / 2, scy - hw / 2, hw, hw);
+  const fw = 360 * S * p * k * (1 + boost * .4);
+  for (let r = 0; r < 2; r++) {
+    ctx.save(); ctx.translate(scx, scy); ctx.rotate(T * .12 + r * Math.PI / 2); ctx.scale(1, .06);
+    ctx.globalAlpha = clamp(.55 + boost * .4); ctx.drawImage(halo, -fw / 2, -fw / 2, fw, fw);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  if (!starFlash && k > .55) {                 // faísca de "coroação" uma única vez
+    starFlash = true; boost = 1;
+    burst(scx, scy, [[255, 225, 120], [255, 255, 255], [255, 190, 60]], 36, .55, 1);
+  }
+}
+
+/* =====================================================================
+   Neve (3 profundidades, física por delta-time)
+   ===================================================================== */
+let snow = [];
+function initSnow() {
+  snow = Array.from({ length: 140 }, () => {
+    const z = rand(.3, 1);
+    return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: .8 + 2.2 * z, vy: 14 + 38 * z, sw: rand(6, 20) * z, ph: Math.random() * TAU, a: .25 + .6 * z };
+  });
+}
+function drawSnow(dt) {
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff';
+  const k = reduceMotion ? .3 : 1;
+  for (const f of snow) {
+    f.y += f.vy * dt * k;
+    f.x += Math.sin(T * .6 + f.ph) * f.sw * dt * k;
+    if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+    if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+    ctx.globalAlpha = f.a;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =====================================================================
+   Fogos de artifício (foguete sobe → explode, com rastro)
+   ===================================================================== */
+const rockets = [], parts = [];
+const MAX_PARTS = 900;
+
+function launch(delay) {
+  if (rockets.length > 6) return;
+  const pal = palettes[paletteIdx];
+  rockets.push({ x: W * rand(.12, .88), y: H + 8, vx: rand(-30, 30), vy: -H * rand(.85, 1.1), ty: H * rand(.14, .4), delay, c: pal[(Math.random() * 5) | 0], c2: pal[(Math.random() * 5) | 0] });
+}
+function burst(x, y, cols, count, speedK, sizeK) {
+  const ks = Math.max(.6, H / 800);
+  for (let i = 0; i < count && parts.length < MAX_PARTS; i++) {
+    const a = Math.random() * TAU, sp = (80 + 260 * Math.pow(Math.random(), .6)) * ks * speedK;
+    const c = cols[(Math.random() * cols.length) | 0];
+    parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(1.1, 2), max: 2, size: rand(1.6, 2.8) * sizeK, c, g: 140 * ks });
+    parts[parts.length - 1].max = parts[parts.length - 1].life;
+  }
+}
+function updateFireworks(dt) {
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    if (r.delay > 0) { r.delay -= dt; continue; }
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (parts.length < MAX_PARTS) parts.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: rand(-12, 12), vy: rand(10, 40), life: .35, max: .35, size: 1.6, c: [255, 220, 150], g: 0 });
+    if (r.y <= r.ty) {
+      burst(r.x, r.y, [r.c, r.c, r.c, r.c2, [255, 255, 255]], innerWidth < 768 ? 55 : 80, 1, 1);
+      rockets.splice(i, 1);
+    }
+  }
+  const drag = Math.exp(-1.7 * dt);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= dt;
+    if (p.life <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }   // remoção segura (sem splice em forEach)
+    p.px = p.x; p.py = p.y;
+    p.vx *= drag; p.vy = p.vy * drag + p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+function drawFireworks() {
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const p of parts) {
+    const a = clamp(p.life / p.max), c = p.c;
+    ctx.globalAlpha = a * .8; ctx.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.lineWidth = Math.max(.6, p.size * a);
+    ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+    const s = p.size * 7 * (.4 + .6 * a);
+    ctx.globalAlpha = a; ctx.drawImage(glow(c[0], c[1], c[2]), p.x - s / 2, p.y - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =====================================================================
+   Desenho da árvore
+   ===================================================================== */
+function drawTree(tb, dt) {
+  setupCamera();
+  xf(0, STAR_Y, 0);
+  const starZ = out.z;
+
+  // projeta todas as luzes uma vez
+  for (const d of dots) {
+    const e = (tb - d.birth) / 1.1;
+    if (e <= 0) { d.vis = false; continue; }
+    const k = Math.min(e, 1), grow = easeOutBack(k), fade = easeOutCubic(k);
+    xf(d.x * grow, d.y, d.z * grow);
+    const p = persp(out.z), depth = clamp((out.z + TREE_R) / (TREE_R * 2));
+    const tw = reduceMotion ? 1 : .8 + .2 * Math.sin(T * 2.6 + d.phase * TAU);
+    d.sx = cx + out.x * S * p; d.sy = baseY - out.y * S * p;
+    d.sz = 28 * S * p * (.55 + .45 * fade);
+    d.al = (.4 + .6 * depth) * tw * fade;
+    d.vz = out.z; d.vis = true;
+    updateDotColor(d);
+  }
+
+  // brilho no chão
+  if (dots.length) {
+    const c = dots[0].cur, g = glow(c[0], c[1], c[2]), w = 540 * S, h = 130 * S;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = .34 * clamp(tb / 1.6);
+    ctx.drawImage(g, cx - w / 2, baseY - h * .15, w, h);
+  }
+
+  const pass = back => {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const d of dots) {
+      if (!d.vis || (d.vz < starZ) !== back) continue;
+      ctx.globalAlpha = d.al;
+      ctx.drawImage(glow(d.cur[0], d.cur[1], d.cur[2]), d.sx - d.sz / 2, d.sy - d.sz / 2, d.sz, d.sz);
+    }
+  };
+  pass(true);          // luzes atrás da estrela
+  drawStar(tb);        // estrela, na mesma câmera da árvore
+  pass(false);         // luzes na frente da estrela
+  ctx.globalAlpha = 1;
+}
+
+/* =====================================================================
+   Interação: arrastar para girar (com inércia)
+   ===================================================================== */
+const BASE_SPEED = reduceMotion ? .08 : TAU / 12;
+rotVel = BASE_SPEED;
+let drag = null;
+
+canvas.addEventListener('pointerdown', e => {
+  drag = { x: e.clientX, t: performance.now() };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const now = performance.now(), dtm = (now - drag.t) / 1000, dx = e.clientX - drag.x;
+  rot += dx * .009;
+  if (dtm > 0) rotVel = clamp(lerp(rotVel, dx * .009 / dtm, .5), -9, 9);
+  drag.x = e.clientX; drag.t = now;
+});
+const endDrag = () => { drag = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+/* =====================================================================
+   Fluxo: presente → árvore → fogos
+   ===================================================================== */
+function openGift() {
+  if (opened) return;                    // evita criar várias árvores com cliques repetidos
+  opened = true;
+  welcome.classList.add('hide');
+  stage.classList.add('show');
+  layout();
+  buildTree();
+  bloomT0 = T + .35;                     // a árvore já começa a brotar enquanto o presente some
+  setTimeout(() => cta.focus({ preventScroll: true }), 900);
+}
+$('gift').addEventListener('click', openGift);
+
+cta.addEventListener('click', () => {
+  if (!opened) return;
+  recolor();
+  launch(0); launch(.28);
+  boost = 1;
+});
+
+/* =====================================================================
+   Loop principal (delta-time → mesma velocidade em 60/90/120 Hz)
+   ===================================================================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  T += dt;
+  if (needLayout) layout();
+
+  if (!drag) { rotVel += (BASE_SPEED - rotVel) * (1 - Math.exp(-1.2 * dt)); rot += rotVel * dt; }
+  boost = Math.max(0, boost - dt * 1.4);
+  updateFireworks(dt);
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, W, H);
+  drawSnow(dt);
+  drawFireworks();                       // fogos atrás da árvore
+  if (opened) drawTree(T - bloomT0, dt);
+
+  requestAnimationFrame(frame);
+}
+
+initSnow();
+layout();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
